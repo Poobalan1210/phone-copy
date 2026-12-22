@@ -1,0 +1,30 @@
+#!/bin/bash
+# Opens the Phone Copy window. Run ./phonecopy, or double-click it in Finder.
+
+script="$0"
+while [ -L "$script" ]; do  # so it also works through a symlink on your PATH
+    link="$(readlink "$script")"
+    case "$link" in
+        /*) script="$link" ;;
+        *) script="$(dirname "$script")/$link" ;;
+    esac
+done
+here="$(cd "$(dirname "$script")" && pwd)"
+
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/Library/Android/sdk/platform-tools"
+
+if ! command -v adb >/dev/null; then
+    echo "adb is missing. Install it with: brew install android-platform-tools" >&2
+    exit 1
+fi
+
+# Not every Python comes with the window toolkit (Tk 8.6 or newer), so find one that does.
+for python in python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+              /usr/local/bin/python3 /opt/homebrew/bin/python3; do
+    if "$python" -c 'import sys, tkinter; sys.exit(tkinter.TkVersion < 8.6)' 2>/dev/null; then
+        exec "$python" "$here/app.py"
+    fi
+done
+
+echo "No Python with Tk was found. Install one with: brew install python-tk" >&2
+exit 1
